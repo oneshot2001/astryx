@@ -4,7 +4,7 @@
 
 /**
  * @file useKeyboardHint.tsx
- * @input Uses React, StyleX, CSS anchor positioning, Popover API (top layer)
+ * @input Uses React, StyleX, Kbd, CSS anchor positioning, Popover API (top layer)
  * @output Exports useKeyboardHint hook — ephemeral arrow-key navigation hint
  * @position Core hook; shows sighted keyboard users how to navigate composite
  *   widgets that use roving tabindex (single Tab stop, arrows inside)
@@ -30,10 +30,10 @@ import {
   radiusVars,
   shadowVars,
   spacingVars,
-  textSizeVars,
   typeScaleVars,
 } from '../theme/tokens.stylex';
 import {addAnchorName, removeAnchorName} from '../Layer/anchorName';
+import {Kbd} from '../Kbd';
 import {mergeProps} from '../utils';
 
 // ---------------------------------------------------------------------------
@@ -101,6 +101,15 @@ export interface UseKeyboardHintReturn {
 
 const ARROW_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 
+const ARROW_HINT_KEYS: Record<
+  KeyboardHintOrientation,
+  ReadonlyArray<string>
+> = {
+  horizontal: ['left', 'right'],
+  vertical: ['up', 'down'],
+  both: ['left', 'right', 'up', 'down'],
+};
+
 const styles = stylex.create({
   hint: {
     // Top layer + anchor positioned
@@ -138,18 +147,8 @@ const styles = stylex.create({
     alignItems: 'center',
     gap: spacingVars['--spacing-1'],
   },
-  kbd: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: '18px',
-    height: '18px',
-    padding: `0 ${spacingVars['--spacing-0-5']}`,
-    borderRadius: radiusVars['--radius-element'],
-    backgroundColor: colorVars['--color-background-muted'],
-    fontSize: textSizeVars['--font-size-xs'],
-    fontFamily: 'inherit',
-    lineHeight: typeScaleVars['--text-supporting-leading'],
+  label: {
+    marginInlineStart: spacingVars['--spacing-1'],
   },
 });
 
@@ -327,25 +326,13 @@ export function useKeyboardHint(
 
   // --- Render the hint element ---
 
-  const arrowContent =
-    orientation === 'vertical' ? (
-      <span {...stylex.props(styles.keys)}>
-        <kbd {...stylex.props(styles.kbd)}>↑</kbd>
-        <kbd {...stylex.props(styles.kbd)}>↓</kbd>
-      </span>
-    ) : orientation === 'both' ? (
-      <span {...stylex.props(styles.keys)}>
-        <kbd {...stylex.props(styles.kbd)}>←</kbd>
-        <kbd {...stylex.props(styles.kbd)}>→</kbd>
-        <kbd {...stylex.props(styles.kbd)}>↑</kbd>
-        <kbd {...stylex.props(styles.kbd)}>↓</kbd>
-      </span>
-    ) : (
-      <span {...stylex.props(styles.keys)}>
-        <kbd {...stylex.props(styles.kbd)}>←</kbd>
-        <kbd {...stylex.props(styles.kbd)}>→</kbd>
-      </span>
-    );
+  const arrowContent = (
+    <span {...stylex.props(styles.keys)}>
+      {ARROW_HINT_KEYS[orientation].map(key => (
+        <Kbd key={key} keys={key} />
+      ))}
+    </span>
+  );
 
   const hintElement = (
     <div
@@ -362,13 +349,11 @@ export function useKeyboardHint(
           positionArea: 'block-end span-inline-end',
           positionTryFallbacks:
             'flip-block, flip-inline, flip-block flip-inline',
-          marginBlockStart: spacingVars['--spacing-1'],
+          marginBlockStart: spacingVars['--spacing-2'],
         },
       )}>
       {arrowContent}
-      <span style={{marginInlineStart: spacingVars['--spacing-1']}}>
-        to navigate
-      </span>
+      <span {...stylex.props(styles.label)}>to navigate</span>
     </div>
   );
 
